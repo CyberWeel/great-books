@@ -51,7 +51,10 @@
 
 	<div class="row">
 		<?php echo $form->labelEx($model,'authorIds'); ?>
-		<?php echo $form->listBox($model,'authorIds', CHtml::listData(Author::model()->findAll(), 'id', 'full_name'), array('multiple' => 'multiple', 'size' => 8, 'options' => $model->isNewRecord ? array() : CHtml::listData($model->authors, 'id', 'id'))); ?>
+		<?php 
+    $authorList = CHtml::listData(Author::model()->findAll(), 'id', 'full_name');
+    echo $form->listBox($model, 'authorIds', $authorList, array('multiple' => 'multiple', 'size' => 8)); 
+    ?>
     <?php echo $form->error($model,'authorIds'); ?>
 	</div>
 

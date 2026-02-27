@@ -58,7 +58,7 @@ class BookController extends Controller
 	 */
 	public function actionCreate()
 	{
-		$model=new Book;
+    $model=new Book;
 
 		// Uncomment the following line if AJAX validation is needed
 		// $this->performAjaxValidation($model);
@@ -66,18 +66,17 @@ class BookController extends Controller
 		if(isset($_POST['Book']))
 		{
 			$model->attributes=$_POST['Book'];
-      $model->authorIds = Yii::app()->request->getPost('authorIds');
 
-			if(isset($_POST['authorIds']))
+      if(isset($_POST['authorIds']))
 			{
-				$model->authorIds = $_POST['authorIds'];
-			}
+          $model->authorIds = $_POST['authorIds'];
+      }
 
-			if($model->save())
-			{
-				$this->sendSmsNotifications($model);
-				$this->redirect(array('view','id'=>$model->id));
-			}
+      if($model->save())
+      {
+          $this->sendSmsNotifications($model);
+          $this->redirect(array('view','id'=>$model->id));
+      }
 		}
 
 		$this->render('create',array(
@@ -87,36 +86,69 @@ class BookController extends Controller
 
 	private function sendSmsNotifications($book)
 	{
-		$authorIds = $book->authorIds;
+		Yii::log(">>> sendSmsNotifications ВЫЗВАН для книги ID: " . $book->id, 'info', 'application');
+    $authorIds = $book->authorIds;
+    Yii::log(">>> Авторы книги: " . implode(', ', $authorIds), 'info', 'application');
+    $phones = array();
     
-    if (empty($authorIds)) return;
+    foreach ($authorIds as $authorId) {
+			Yii::log(">>> Ищем подписчиков для автора ID: " . $authorId, 'info', 'application');
+			$sql = "SELECT phone FROM tbl_subscription WHERE author_id = " . (int)$authorId;
+			$result = Yii::app()->db->createCommand($sql)->queryColumn();
+			Yii::log(">>> Найдено подписчиков для автора {$authorId}: " . count($result), 'info', 'application');
+			$phones = array_merge($phones, $result);
+    }
     
-		$subscribers = Yii::app()->db->createCommand()
-			->select('phone')
-      ->distinct(true)
-			->from('tbl_subscription')
-			->where(array('in', 'author_id', $authorIds))
-			->queryColumn();
-
-    if (empty($subscribers)) return;
-
+    $phones = array_unique($phones);
+    Yii::log(">>> Всего уникальных подписчиков: " . count($phones), 'info', 'application');
+    
+    if (empty($phones)) {
+			Yii::log(">>> НЕТ ПОДПИСЧИКОВ, выход", 'info', 'application');
+			return;
+    }
+    
     $message = "Вышла новая книга: {$book->title}";
     
-    foreach ($subscribers as $phone) {
-			$this->sendSms($phone, $message);
+    foreach ($phones as $phone) {
+			Yii::log(">>> ОТПРАВЛЯЕМ SMS на {$phone}: {$message}", 'info', 'application');
+			$apiKey = 'test';
+			$url = "http://smspilot.ru/api.php?send=" . urlencode($message) . "&to=" . urlencode($phone) . "&apikey=" . $apiKey . "&format=json";
+
+			try {
+				@file_get_contents($url);
+				Yii::log(">>> SMS отправлена на {$phone}", 'info', 'application');
+			}
+			catch (Exception $e) {
+				Yii::log(">>> ОШИБКА отправки SMS: " . $e->getMessage(), 'error', 'application');
+			}
     }
+    
+    Yii::log(">>> sendSmsNotifications ЗАВЕРШЕН", 'info', 'application');
 	}
 
 	private function sendSms($phone, $text)
 	{
-		$apiKey = 'test'; // можно оставить "test" для эмулятора
-    $url = "http://smspilot.ru/api.php?send=" . urlencode($text) . 
-           "&to=" . urlencode($phone) . 
-           "&apikey=" . $apiKey . 
-           "&format=json";
+		$apiKey = 'test';
+    $text = urlencode($text);
+    $phone = urlencode($phone);
+    $url = "http://smspilot.ru/api.php?send={$text}&to={$phone}&apikey={$apiKey}&format=json";
+    Yii::log("Пытаемся отправить SMS: {$url}", 'info', 'application');
     
-    file_get_contents($url);
-    Yii::log("SMS to $phone: $text", 'info', 'application');
+    try {
+			$result = @file_get_contents($url);
+			
+			if ($result === false) {
+				Yii::log("Ошибка отправки SMS (file_get_contents вернул false)", 'error', 'application');
+			}
+			else {
+				Yii::log("Ответ от smspilot: {$result}", 'info', 'application');
+			}
+		}
+		catch (Exception $e) {
+			Yii::log("Исключение при отправке SMS: " . $e->getMessage(), 'error', 'application');
+    }
+    
+    Yii::log("SMS обработка завершена для {$phone}: {$text}", 'info', 'application');
 	}
 
 	/**
@@ -134,9 +166,16 @@ class BookController extends Controller
 		if(isset($_POST['Book']))
 		{
 			$model->attributes=$_POST['Book'];
-			$model->authorIds = Yii::app()->request->getPost('authorIds');
-			if($model->save())
-				$this->redirect(array('view','id'=>$model->id));
+
+			if (isset($_POST['authorIds']))
+			{
+			  $model->authorIds = $_POST['authorIds'];
+			}
+
+      if($model->save())
+      {
+        $this->redirect(array('view','id'=>$model->id));
+      }
 		}
 
 		$this->render('update',array(

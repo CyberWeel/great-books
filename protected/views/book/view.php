@@ -19,13 +19,20 @@ $this->menu=array(
 <h1>View Book #<?php echo $model->id; ?></h1>
 
 <?php $this->widget('zii.widgets.CDetailView', array(
-	'data'=>$model,
-	'attributes'=>array(
-		'id',
-		'title',
-		'year',
-		'description',
-		'isbn',
-		'cover_image',
-	),
+  'data'=>$model,
+  'attributes'=>array(
+    'id',
+    'title',
+    'year',
+    'description',
+    'isbn',
+    'cover_image',
+    array(
+      'name' => 'authorIds',
+      'label' => 'Авторы',
+      'value' => implode(', ', array_map(function($author) {
+        return $author->full_name;
+      }, $model->authors)),
+    ),
+  ),
 )); ?>
