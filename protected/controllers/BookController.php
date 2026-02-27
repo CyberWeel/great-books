@@ -27,17 +27,13 @@ class BookController extends Controller
 	public function accessRules()
 	{
 		return array(
-			array('allow',  // allow all users to perform 'index' and 'view' actions
+			array('allow',  // all users
 				'actions'=>array('index','view'),
 				'users'=>array('*'),
 			),
-			array('allow', // allow authenticated user to perform 'create' and 'update' actions
-				'actions'=>array('create','update'),
+			array('allow', // authenticated user
+				'actions'=>array('create','update','delete','admin'),
 				'users'=>array('@'),
-			),
-			array('allow', // allow admin user to perform 'admin' and 'delete' actions
-				'actions'=>array('admin','delete'),
-				'users'=>array('admin'),
 			),
 			array('deny',  // deny all users
 				'users'=>array('*'),
@@ -70,13 +66,57 @@ class BookController extends Controller
 		if(isset($_POST['Book']))
 		{
 			$model->attributes=$_POST['Book'];
+      $model->authorIds = Yii::app()->request->getPost('authorIds');
+
+			if(isset($_POST['authorIds']))
+			{
+				$model->authorIds = $_POST['authorIds'];
+			}
+
 			if($model->save())
+			{
+				$this->sendSmsNotifications($model);
 				$this->redirect(array('view','id'=>$model->id));
+			}
 		}
 
 		$this->render('create',array(
 			'model'=>$model,
 		));
+	}
+
+	private function sendSmsNotifications($book)
+	{
+		$authorIds = $book->authorIds;
+    
+    if (empty($authorIds)) return;
+    
+		$subscribers = Yii::app()->db->createCommand()
+			->select('phone')
+      ->distinct(true)
+			->from('tbl_subscription')
+			->where(array('in', 'author_id', $authorIds))
+			->queryColumn();
+
+    if (empty($subscribers)) return;
+
+    $message = "Вышла новая книга: {$book->title}";
+    
+    foreach ($subscribers as $phone) {
+			$this->sendSms($phone, $message);
+    }
+	}
+
+	private function sendSms($phone, $text)
+	{
+		$apiKey = 'test'; // можно оставить "test" для эмулятора
+    $url = "http://smspilot.ru/api.php?send=" . urlencode($text) . 
+           "&to=" . urlencode($phone) . 
+           "&apikey=" . $apiKey . 
+           "&format=json";
+    
+    file_get_contents($url);
+    Yii::log("SMS to $phone: $text", 'info', 'application');
 	}
 
 	/**
@@ -94,6 +134,7 @@ class BookController extends Controller
 		if(isset($_POST['Book']))
 		{
 			$model->attributes=$_POST['Book'];
+			$model->authorIds = Yii::app()->request->getPost('authorIds');
 			if($model->save())
 				$this->redirect(array('view','id'=>$model->id));
 		}

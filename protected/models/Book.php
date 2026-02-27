@@ -35,6 +35,7 @@ class Book extends CActiveRecord
 		// will receive user inputs.
 		return array(
 			array('title, year', 'required'),
+			array('authorIds', 'safe'),
 			array('year', 'numerical', 'integerOnly'=>true),
 			array('title, cover_image', 'length', 'max'=>255),
 			array('isbn', 'length', 'max'=>20),
@@ -53,7 +54,7 @@ class Book extends CActiveRecord
 		// NOTE: you may need to adjust the relation name and the related
 		// class name for the relations automatically generated below.
 		return array(
-			'tblAuthors' => array(self::MANY_MANY, 'Author', '{{book_author}}(book_id, author_id)'),
+			'authors' => array(self::MANY_MANY, 'Author', '{{book_author}}(book_id, author_id)'),
 		);
 	}
 
