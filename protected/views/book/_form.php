@@ -49,6 +49,12 @@
 		<?php echo $form->error($model,'cover_image'); ?>
 	</div>
 
+	<div class="row">
+		<?php echo $form->labelEx($model,'authorIds'); ?>
+		<?php echo $form->listBox($model,'authorIds', CHtml::listData(Author::model()->findAll(), 'id', 'full_name'), array('multiple' => 'multiple', 'size' => 8, 'options' => $model->isNewRecord ? array() : CHtml::listData($model->authors, 'id', 'id'))); ?>
+    <?php echo $form->error($model,'authorIds'); ?>
+	</div>
+
 	<div class="row buttons">
 		<?php echo CHtml::submitButton($model->isNewRecord ? 'Create' : 'Save'); ?>
 	</div>
