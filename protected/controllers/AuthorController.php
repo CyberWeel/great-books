@@ -27,17 +27,13 @@ class AuthorController extends Controller
 	public function accessRules()
 	{
 		return array(
-			array('allow',  // allow all users to perform 'index' and 'view' actions
-				'actions'=>array('index','view'),
+			array('allow',  // all users
+				'actions'=>array('index','view','subscribe'),
 				'users'=>array('*'),
 			),
-			array('allow', // allow authenticated user to perform 'create' and 'update' actions
-				'actions'=>array('create','update'),
+			array('allow', // authenticated user
+				'actions'=>array('create','update','admin','delete'),
 				'users'=>array('@'),
-			),
-			array('allow', // allow admin user to perform 'admin' and 'delete' actions
-				'actions'=>array('admin','delete'),
-				'users'=>array('admin'),
 			),
 			array('deny',  // deny all users
 				'users'=>array('*'),
@@ -169,5 +165,23 @@ class AuthorController extends Controller
 			echo CActiveForm::validate($model);
 			Yii::app()->end();
 		}
+	}
+
+	public function actionSubscribe($id)
+	{
+		$phone = Yii::app()->request->getPost('phone');
+
+    if ($phone) {
+			$sub = new Subscription();
+			$sub->author_id = $id;
+			$sub->phone = $phone;
+			$sub->created_at = date('Y-m-d H:i:s');
+
+			if ($sub->save()) {
+				Yii::app()->user->setFlash('success', 'Вы подписались!');
+			}
+    }
+
+		$this->redirect(array('author/view', 'id'=>$id));
 	}
 }

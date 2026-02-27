@@ -25,3 +25,11 @@ $this->menu=array(
 		'full_name',
 	),
 )); ?>
+
+<?php # if (Yii::app()->user->isGuest): ?>
+	<h3>Подписаться на новые книги этого автора</h3>
+	<?php echo CHtml::beginForm(array('author/subscribe', 'id'=>$model->id), 'post'); ?>
+	<?php echo CHtml::textField('phone', '', array('placeholder' => 'Номер телефона')); ?>
+	<?php echo CHtml::submitButton('Подписаться'); ?>
+	<?php echo CHtml::endForm(); ?>
+<?php # endif; ?>
